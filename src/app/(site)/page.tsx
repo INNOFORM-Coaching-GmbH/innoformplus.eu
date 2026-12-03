@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { Hero, HeroArt } from '@/components/Hero';
 import { Button } from '@/components/Button';
-import { SectionHeader, MetricRow, TrustBar, CallToAction, FeatureList } from '@/components/Section';
+import { SectionHeader, TrustBar, CallToAction, FeatureList } from '@/components/Section';
 import { CourseGrid } from '@/components/Course';
 import { PricingComparison } from '@/components/Pricing';
 import { Tabs } from '@/components/Disclosure';
 import { courses } from '@/data/courses';
-import { kennzahlen, referenzen, themen, zielgruppen } from '@/data/site';
+import { referenzen, themen, zielgruppen } from '@/data/site';
 import { seite, jsonLd, organisation } from '@/lib/seo';
 import s from './page.module.css';
 
@@ -32,17 +32,8 @@ export default function Home() {
             <Button href="/all-access/" variant="secondary">All Access ansehen</Button>
           </>
         }
-        claim={
-          <>
-            <p className="eyebrow">Technical clarity meets human expertise</p>
-            <p className={s.statement}>Wissen für bessere Verpackungen. Heute. Morgen. Und darüber hinaus.</p>
-          </>
-        }
         device={<HeroArt />}
       />
-
-      {/* 03 Proof – Kennzahlen aus der Vorgabe, vor Livegang fachlich prüfen */}
-      <MetricRow items={kennzahlen} />
 
       {/* 04 Trust – erscheint erst mit freigegebenen Referenzen */}
       <TrustBar logos={referenzen} />
