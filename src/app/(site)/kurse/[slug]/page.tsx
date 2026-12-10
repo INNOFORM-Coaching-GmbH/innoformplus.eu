@@ -11,6 +11,7 @@ import { expertenVon } from '@/data/experten';
 import { courses, getCourse, kaufbar, stationenAnzahl, dauerMinuten, dauerText } from '@/data/courses';
 import { allAccessJahr, e2g, euro, preise, site } from '@/data/site';
 import { seite, jsonLd, breadcrumbs } from '@/lib/seo';
+import { e2gKurs } from '@/lib/e2g-api';
 import s from './detail.module.css';
 
 export const dynamicParams = false;
@@ -27,14 +28,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function KursDetail({ params }: { params: Promise<{ slug: string }> }) {
   const c = getCourse((await params).slug);
   if (!c) notFound();
-  const n = stationenAnzahl(c);
-  const dauer = dauerText(dauerMinuten(c));
+  // Preis, Umfang und Links aus der E2G-Schnittstelle, sonst die festen Angaben (src/lib/e2g-api.ts)
+  const api = c.status === 'in-produktion' ? undefined : await e2gKurs(c.e2gEventId);
+  const n = api?.stationen || stationenAnzahl(c);
+  const dauer = dauerText(api?.lernzeit_minuten || dauerMinuten(c));
+  const preis = api?.preis?.netto ?? preise.einzelkurs.betrag;
+  const statt = api?.preis?.statt && api.preis.statt > preis ? api.preis.statt : undefined;
+  const zugangMonate = api?.zugang_monate || preise.einzelkurs.laufzeitMonate;
+  const istKaufbar = !!api || kaufbar(c);
   const krumen = [{ name: 'Start', pfad: '/' }, { name: 'Kurse', pfad: '/kurse/' }, { name: c.titel, pfad: `/kurse/${c.slug}/` }];
   // Ohne funktionierenden Kauf in E2G: „Vormerken“ über das Kontaktformular von Innoform
-  const kaufen = kaufbar(c) ? { href: e2g.kaufen(c.e2gEventId!), external: true } : { href: e2g.kontakt, external: true };
-  const kaufLabel = kaufbar(c) ? 'Kurs kaufen' : 'Kurs vormerken';
+  const kaufen = api ? { href: api.kaufen, external: true } : kaufbar(c) ? { href: e2g.kaufen(c.e2gEventId!), external: true } : { href: e2g.kontakt, external: true };
+  const kaufLabel = istKaufbar ? 'Kurs kaufen' : 'Kurs vormerken';
   const inProduktion = c.status === 'in-produktion';
   const ersteStation = c.etappen[0]?.stationen[0];
+  // Vorschau: eigene Lernseite, wenn die Etappen hier gepflegt sind, sonst die freie Station in E2G
+  const vorschau = ersteStation?.vorschau ? { href: `/lernen/${c.slug}/${ersteStation.nr}/` } : api?.vorschau[0] ? { href: api.vorschau[0].url, external: true } : undefined;
+  const preisText = <>{statt && <s className={s.statt}>{euro(statt)}</s>} {euro(preis)} <small>netto</small></>;
   const experten = expertenVon(c);
   const verwandt = courses.filter((x) => x.slug !== c.slug).slice(0, 3);
 
@@ -45,13 +55,13 @@ export default async function KursDetail({ params }: { params: Promise<{ slug: s
     ['Level', c.level ?? 'folgt'],
     [experten.length > 1 ? 'Experten' : 'Experte', experten.length ? experten.map((e) => e.name).join(', ') : 'folgt'],
     ['Sprache', c.sprache],
-    ['Zugriff', `${preise.einzelkurs.laufzeitMonate} Monate`],
+    ['Zugriff', `${zugangMonate} Monate`],
   ];
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbs(krumen))} />
-      {!c.platzhalter && kaufbar(c) && (
+      {!c.platzhalter && istKaufbar && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={jsonLd({
@@ -62,7 +72,7 @@ export default async function KursDetail({ params }: { params: Promise<{ slug: s
             inLanguage: 'de',
             url: `${site.url}/kurse/${c.slug}/`,
             provider: { '@type': 'Organization', name: 'Innoform Coaching GmbH', url: 'https://www.innoform-coaching.de/' },
-            offers: { '@type': 'Offer', price: preise.einzelkurs.betrag, priceCurrency: 'EUR', category: 'Paid' },
+            offers: { '@type': 'Offer', price: preis, priceCurrency: 'EUR', category: 'Paid', url: kaufen.href },
           })}
         />
       )}
@@ -89,16 +99,17 @@ export default async function KursDetail({ params }: { params: Promise<{ slug: s
                 </div>
               ))}
             </dl>
-            <p className={s.preis}>
-              {euro(preise.einzelkurs.betrag)} <small>netto</small>
-            </p>
+            <p className={s.preis}>{preisText}</p>
             <p className="small muted">
-              {kaufbar(c) ? 'oder im All Access enthalten' : inProduktion ? 'Der Kurs wird derzeit produziert. Wir informieren Sie zum Start.' : 'Der Kauf ist noch nicht freigeschaltet. Merken Sie den Kurs vor, wir informieren Sie zum Start.'}
+              {istKaufbar ? 'oder im All Access enthalten' : inProduktion ? 'Der Kurs wird derzeit produziert. Wir informieren Sie zum Start.' : 'Der Kauf ist noch nicht freigeschaltet. Merken Sie den Kurs vor, wir informieren Sie zum Start.'}
             </p>
             <div className={s.boxAktionen}>
               <Button {...kaufen} full>{kaufLabel}</Button>
-              {ersteStation?.vorschau && (
-                <Button href={`/lernen/${c.slug}/${ersteStation.nr}/`} variant="secondary" full>Vorschau ansehen</Button>
+              {vorschau && (
+                <Button {...vorschau} variant="secondary" full>Vorschau ansehen</Button>
+              )}
+              {api && (
+                <Button href={api.anfrage} external variant="secondary" full>Für Ihr Team anfragen</Button>
               )}
             </div>
           </aside>
@@ -186,7 +197,7 @@ export default async function KursDetail({ params }: { params: Promise<{ slug: s
         <div className="container">
           <SectionHeader id="preis" eyebrow="Zugriff und Preis" titel="Einzeln kaufen oder mit All Access lernen." />
           <div className={s.preise}>
-            <PricingCard t={{ name: 'Einzelkurs', preis: <>{euro(preise.einzelkurs.betrag)} <small>netto</small></>, zusatz: 'pro Person', punkte: [`${preise.einzelkurs.laufzeitMonate} Monate Zugriff`, 'Vollständiger Kurs', 'Lernfortschritt', 'Wissenschecks', 'Teilnahmebescheinigung'], cta: { label: kaufLabel, ...kaufen } }} />
+            <PricingCard t={{ name: 'Einzelkurs', preis: preisText, zusatz: 'pro Person', punkte: [`${zugangMonate} Monate Zugriff`, 'Vollständiger Kurs', 'Lernfortschritt', 'Wissenschecks', 'Teilnahmebescheinigung'], cta: { label: kaufLabel, ...kaufen } }} />
             <PricingCard t={{ name: 'All Access', preis: <>{euro(preise.allAccess.jahresMonat)} <small>netto / Monat</small></>, zusatz: `pro Person, 12 Monate Laufzeit (${euro(allAccessJahr)} netto im Jahr)`, beschreibung: 'Dieser und alle weiteren Kurse.', punkte: ['Alle Kurse', 'Neue Kurse inklusive', `${preise.allAccess.laufzeitMonate} Monate Zugriff`], cta: { label: 'All Access wählen', href: '/all-access/' }, hervorgehoben: true }} />
           </div>
           <p className="small muted" style={{ marginTop: 'var(--space-3)' }}>Preise netto zzgl. gesetzlicher USt. Nur für Unternehmen, Gewerbetreibende und Selbstständige.</p>
