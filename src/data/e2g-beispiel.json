@@ -1,0 +1,28 @@
+{
+  "_hinweis": "Beispielantwort der E2G-Schnittstelle (Konzept 11.7) zum Testen mit E2G_API=beispiel. Werte erfunden bzw. aus courses.ts, keine Live-Daten.",
+  "status": "ok",
+  "kurse": [
+    {
+      "id": 2276,
+      "titel": "Abpacken in flexiblen Verpackungen – Teil A",
+      "code": "APav",
+      "paket": false,
+      "preis": { "netto": 199, "statt": 249, "waehrung": "EUR" },
+      "lernzeit_minuten": 81,
+      "stationen": 20,
+      "zugang_monate": 24,
+      "vorschau": [
+        { "nr": 1, "titel": "Worum es in diesem Kurs geht", "minuten": 3, "url": "https://www.innoform-coaching.de/site/event2go/kurs.php?event_id=2276&station=22" },
+        { "nr": 2, "titel": "Wo die Folie die Maschine berührt", "minuten": 7, "url": "https://www.innoform-coaching.de/site/event2go/kurs.php?event_id=2276&station=23" },
+        { "nr": 3, "titel": "Die Formschulter richtig auslegen", "minuten": 3, "url": "https://www.innoform-coaching.de/site/event2go/kurs.php?event_id=2276&station=24" }
+      ],
+      "kurse": [],
+      "kursleitung": [
+        { "name": "Karsten Schröder", "position": "Geschäftsführer", "firma": "Innoform Coaching GmbH", "kurzprofil": "", "bild": "", "profil": "https://www.innoform-coaching.de/referenten/karsten-schroeder" }
+      ],
+      "url": "https://www.innoform-coaching.de/site/event2go/kurs.php?event_id=2276",
+      "kaufen": "https://www.innoform-coaching.de/site/event/participate.php?event_id=2276",
+      "anfrage": "https://www.innoform-coaching.de/site/event2go/kurs.php?event_id=2276#firmenanfrage"
+    }
+  ]
+}

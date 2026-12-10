@@ -39,3 +39,4 @@
 
 .preise { display: grid; gap: var(--space-3); }
 @media (min-width: 768px) { .preise { grid-template-columns: 1fr 1fr; } }
+.statt { font-size: 1.25rem; font-weight: 700; color: var(--color-text-muted); letter-spacing: 0; }
